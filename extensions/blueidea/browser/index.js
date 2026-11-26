@@ -1723,8 +1723,12 @@ module.exports = {
           let a = newAdresser[key];
           if (a.matrikelnr != matrikel || a.ejerlavkode != ejerlav) {
             filtered[key] = a;
+          } else {
+            console.log("Removing address:", a);
           }
         }
+
+          console.log("Matching addresses:", Object.keys(newAdresser).length - Object.keys(filtered).length);
         // Remove matrikel from map
         queryMatrs.removeLayer(layer);
 
