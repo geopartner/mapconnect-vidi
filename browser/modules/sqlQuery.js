@@ -559,7 +559,8 @@ module.exports = {
                                 }
                             }
 
-                            if (draggableEnabled) {
+                            // No popup is bound when the info is rendered in an off-canvas/alternative container
+                            if (draggableEnabled && popup) {
                                 _self.makeDraggable(popup);
                             }
                         });
