@@ -1718,13 +1718,12 @@ module.exports = {
         let newAdresser = Object.assign({}, this.state.results_adresser);
 
         // filter out the addresses that contain the matrikel and ejerlav
-        let filtered = {};
-        for (let key in newAdresser) {
-          let a = newAdresser[key];
-          if (a.matrikelnr != matrikel || a.ejerlavkode != ejerlav) {
-            filtered[key] = a;
-          }
-        }
+        let filtered = Object.fromEntries(
+          Object.entries(newAdresser).filter(([key, address]) => {
+            return !(address.matrikelnummer == matrikel && address.ejerlavskode == ejerlav);
+          })
+        );
+
         // Remove matrikel from map
         queryMatrs.removeLayer(layer);
 
