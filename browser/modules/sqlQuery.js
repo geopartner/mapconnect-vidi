@@ -995,7 +995,7 @@ module.exports = {
                             }
 
                             // Show the text for the value instead of the raw value (e.g. "i drift" instead of 2)
-                            } else if (Array.isArray(restrictions)) {
+                            else if (Array.isArray(restrictions)) {
                                 const restriction = restrictions.find(r => r.value === value);
                                 if (restriction) {
                                     value = restriction.alias;
@@ -1013,7 +1013,8 @@ module.exports = {
                             fields.push({title: property.value.alias || property.key, value});
                             fieldLabel = (property.value.alias !== null && property.value.alias !== "") ? property.value.alias : property.key;
                             if (feature.properties[property.key] !== undefined) {
-                                 out.push([property.key, property.value.sort_id, fieldLabel, property.value.link, property.value.template, property.value.content, Array.isArray(restrictions) ? restrictions : null]);
+                                out.push([property.key, property.value.sort_id, fieldLabel, property.value.link, property.value.template, property.value.content, restrictions]);
+                            }
                         }
                     });
                     out.sort(function (a, b) {
