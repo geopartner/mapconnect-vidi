@@ -2,6 +2,10 @@
 
 Large and breaking changes and additions made will be reflected by the date which they are deployed to production.
 
+## 2026.12.04
+- blueIdea/lukkeplan: Bug in removing matr. adresses. Feature attributes altered in datahub.js (matrikelnr/ matrikelnummer and ejerlavskode/ejerlavkode)
+
+
 ## [2026.10.2] - 2026-10-28
 - mapstatus: Fixed map-click feature searches by passing the search callback to the feature table.
 

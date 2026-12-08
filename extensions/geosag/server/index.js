@@ -74,9 +74,7 @@ var docunote = function (endpoint, method, body = undefined) {
     url: dn.hostUrl + "api/" + dn.version + "/" + endpoint,
     headers: {
       Accept: "application/json",
-      applicationKey: dn.applicationKey,
-      userName: dn.userName,
-      userKey: dn.userKey,
+      Authorization: `Bearer ${dn.bearerToken}`,
     },
     method: method,
     json: true,
