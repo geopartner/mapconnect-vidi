@@ -79,9 +79,8 @@ class FeatureTableNode extends React.Component {
         this.setState({
             selectedRowIndex: si,
             selectedFeatureId: selectedFeatureId
-        });
+        }, this.scrollToRow);
 
-        this.scrollToRow();
         this.props.featuresManager?.hilite(selectedFeatureId);
 
         const feature = selectedFeatureId === 0
