@@ -16,8 +16,8 @@ export default class ProjectManager extends DataManager {
         try {
             const url = `/api/extension/mapstatus/GetProjects/${skema}`;
             const data = await this.fetchDataAsync(url);
-            //const isReadOnly = data?._auth_check?.privileges === 'write' ? false : true;
-            const isReadOnly = false;
+            const isReadOnly = data?._auth_check?.privileges === 'write' ? false : true;
+            // const isReadOnly = false; kun til testformål
             const isLoggedIn = true;
             if (!data || !data.features || data.features.length === 0) {
                 return { projects: [], isReadOnly, isLoggedIn };

@@ -135,7 +135,9 @@ export default class ExcelExportManager {
             })
                 .then(response => {
                     if (!response.ok) {
-                        throw new Error(`HTTP error! status: ${response.status}`);
+                        return response.text().then(message => {
+                            throw new Error(message || `HTTP error! status: ${response.status}`);
+                        });
                     }
                     return response.blob();
                 })
@@ -152,11 +154,12 @@ export default class ExcelExportManager {
                     document.body.appendChild(a);
                     a.click();
                     a.remove();
-                    window.URL.revokeObjectURL(url);
+                    // window.open(url, '_blank');
+                    // window.setTimeout(() => window.URL.revokeObjectURL(url), 60000);
                 })
                 .catch(e => {
                     console.error("Error in downloadExcel: ", e);
-                    alert("Der opstod en fejl under eksport af data til Excel. Se konsollen for detaljer.");
+                    alert(`Der opstod en fejl under eksport af data til Excel: ${e.message}`);
                 });
         }
         catch (e) {

@@ -10,6 +10,7 @@ var config = require("../../../config/config.js");
 var configExtension = require("../../../config/gp/config.extensions.js");
 var moment = require("moment");
 var fetch = require("node-fetch");
+var ExcelGenerator = require('./excelGenerator.js');
 
 GC2_HOST = config.gc2.host;
 moment.locale("da_DK");
@@ -548,6 +549,7 @@ router.get(
             });
     });
 
+
 /**********************************************************************
  * POST "/api/extension/mapstatus/buildexcel
  * 
@@ -556,10 +558,8 @@ router.get(
  *  
  **********************************************************************/
 
-
-
 router.post(
-    "/api/extension/mapstatus/buildexcel/", (req, response) => {
+    "/api/extension/mapstatus/buildexcel/", async (req, response) => {
         try {
             guard(req, response);
             const projektInfo = req.body;
@@ -569,50 +569,45 @@ router.post(
                 return response.status(400).send("Invalid project information provided");
             }
 
-            getExcelFromLambda(projektInfo)
-                .then((base64Data) => {
-                    const buffer = Buffer.from(base64Data, "base64");
+            const excelGenerator = new ExcelGenerator(projektInfo);
+            const excelBuffer = await excelGenerator.generateBuffer();
+            const filename = `${projektInfo.filename || 'projekt'}.xlsx`;
 
-                    response.setHeader('Content-Disposition', `attachment; filename="${projektInfo.filename || 'projekt'}.xlsx"`);
-                    response.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-                    response.send(buffer);
-                })
-                .catch((error) => {
-                    console.error("Error generating Excel file:", error);
-                    response.status(500).send("Error generating Excel file");
-                }
-                );
+            response.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+            response.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            response.send(Buffer.from(excelBuffer));
         } catch (error) {
-            console.error("Fejl ved oprettelse af Excel-fil:", error);
-            response.status(500).send("Fejl ved oprettelse af Excel-fil");
+            const message = error instanceof Error ? error.message : String(error);
+            console.error("Fejl ved oprettelse af Excel-fil:", message);
+            response.status(500).send(message);
         }
     });
 
-async function getExcelFromLambda(projektInfo) {
-    const url = configExtension.mapstatus.excelLambdaUrl;
-    const argBody = (typeof projektInfo === 'string') ? projektInfo : JSON.stringify(projektInfo);
-    return new Promise(async (resolve, reject) => {
-        try {
-            const response = await fetch(url, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json; charset=utf-8",
-                    Accept: "application/json",
-                },
-                body: argBody,
-            });
+// async function getExcelFromLambda(projektInfo) {
+//     const url = configExtension.mapstatus.excelLambdaUrl;
+//     const argBody = (typeof projektInfo === 'string') ? projektInfo : JSON.stringify(projektInfo);
+//     return new Promise(async (resolve, reject) => {
+//         try {
+//             const response = await fetch(url, {
+//                 method: "POST",
+//                 headers: {
+//                     "Content-Type": "application/json; charset=utf-8",
+//                     Accept: "application/json",
+//                 },
+//                 body: argBody,
+//             });
 
-            if (!response.ok) {
-                const errorText = await response.text();
-                console.error(`Lambda request failed: ${response.status} ${errorText}`);
-                return reject(`Lambda request failed: ${response.status} ${errorText}`);
-            }
-            const data = await response.text();
-            resolve(data);
-        } catch (error) {
-            reject(error);
-        }
-    });
-}
+//             if (!response.ok) {
+//                 const errorText = await response.text();
+//                 console.error(`Lambda request failed: ${response.status} ${errorText}`);
+//                 return reject(`Lambda request failed: ${response.status} ${errorText}`);
+//             }
+//             const data = await response.text();
+//             resolve(data);
+//         } catch (error) {
+//             reject(error);
+//         }
+//     });
+// }
 
 module.exports = router;
