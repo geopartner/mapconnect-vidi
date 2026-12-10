@@ -9,6 +9,17 @@ import { toPathSchema } from "@rjsf/utils";
 import React from "react";
 import { max, min } from "underscore";
 
+const RESIZE_CURSORS = {
+    n: 'ns-resize',
+    s: 'ns-resize',
+    e: 'ew-resize',
+    w: 'ew-resize',
+    ne: 'nesw-resize',
+    sw: 'nesw-resize',
+    nw: 'nwse-resize',
+    se: 'nwse-resize'
+};
+
 
 class DraggableBox extends React.Component {
     
@@ -26,7 +37,9 @@ class DraggableBox extends React.Component {
             maxHeight: '80px',
             right: '75px',
             width: '1200px'
-        }       
+        },
+        minWidth: 200,
+        minHeight: 80
     };
     
     
@@ -55,7 +68,10 @@ class DraggableBox extends React.Component {
     }
 
     componentWillUnmount() {
-
+        window.removeEventListener("mousemove", this.handleMouseMove);
+        window.removeEventListener("mouseup", this.handleMouseUp);
+        window.removeEventListener("mousemove", this.handleResizeMove);
+        window.removeEventListener("mouseup", this.handleResizeEnd);
     }
 
     handleMouseDown = (e) => {
@@ -65,13 +81,6 @@ class DraggableBox extends React.Component {
             document.body.style.cursor = "grab";
             return;
         }
-
-        const cornerSize = 32; // hvor stort område i hjørnet der gælder som resize
-        const isInCorner = (e.clientX >= rect.right - cornerSize) && (e.clientY >= rect.bottom - cornerSize);
-
-
-        this.isUserResizing = isInCorner;
-        this.setState({ isResizing: isInCorner });
 
         this.setState({
             isDragging: true,
@@ -84,9 +93,108 @@ class DraggableBox extends React.Component {
             }
 
         });
-        document.body.style.cursor = isInCorner ? "nwse-resize" : "pointer"; // resize-cursor
+        document.body.style.cursor = "pointer";
         window.addEventListener("mousemove", this.handleMouseMove);
         window.addEventListener("mouseup", this.handleMouseUp);
+    }
+
+    handleResizeStart = (direction) => (e) => {
+        // Prevent the box' own mousedown from starting a drag
+        e.stopPropagation();
+        e.preventDefault();
+        const box = this.boxRef.current;
+        if (!box) return;
+        const computed = window.getComputedStyle(box);
+        this.resizeInfo = {
+            direction,
+            startX: e.clientX,
+            startY: e.clientY,
+            left: parseFloat(computed.left) || 0,
+            top: parseFloat(computed.top) || 0,
+            width: parseFloat(computed.width) || box.offsetWidth,
+            height: parseFloat(computed.height) || box.offsetHeight
+        };
+        // Switch to left/top based positioning so every edge can move independently
+        box.style.left = `${this.resizeInfo.left}px`;
+        box.style.top = `${this.resizeInfo.top}px`;
+        box.style.right = 'auto';
+        box.style.bottom = 'auto';
+        box.style.maxHeight = 'none';
+
+        this.isUserResizing = true;
+        this.setState({ isResizing: true });
+        document.body.style.cursor = RESIZE_CURSORS[direction];
+        window.addEventListener("mousemove", this.handleResizeMove);
+        window.addEventListener("mouseup", this.handleResizeEnd);
+    }
+
+    handleResizeMove = (e) => {
+        const info = this.resizeInfo;
+        const box = this.boxRef.current;
+        if (!info || !box) return;
+        const { minWidth, minHeight } = this.props;
+        const clientX = Math.min(Math.max(e.clientX, 0), window.innerWidth);
+        const clientY = Math.min(Math.max(e.clientY, 0), window.innerHeight);
+        const dx = clientX - info.startX;
+        const dy = clientY - info.startY;
+        const dir = info.direction;
+
+        let { left, top, width, height } = info;
+        if (dir.includes('e')) {
+            width = Math.max(minWidth, info.width + dx);
+        }
+        if (dir.includes('s')) {
+            height = Math.max(minHeight, info.height + dy);
+        }
+        if (dir.includes('w')) {
+            width = Math.max(minWidth, info.width - dx);
+            left = info.left + (info.width - width);
+        }
+        if (dir.includes('n')) {
+            height = Math.max(minHeight, info.height - dy);
+            top = info.top + (info.height - height);
+        }
+
+        box.style.left = `${left}px`;
+        box.style.top = `${top}px`;
+        box.style.width = `${width}px`;
+        box.style.height = `${height}px`;
+    }
+
+    handleResizeEnd = () => {
+        this.resizeInfo = null;
+        this.isUserResizing = false;
+        this.setState({ isResizing: false });
+        document.body.style.cursor = "";
+        window.removeEventListener("mousemove", this.handleResizeMove);
+        window.removeEventListener("mouseup", this.handleResizeEnd);
+    }
+
+    renderResizeHandles() {
+        const edge = 6;
+        const corner = 12;
+        const handles = {
+            n:  { top: 0, left: corner, right: corner, height: edge },
+            s:  { bottom: 0, left: corner, right: corner, height: edge },
+            e:  { right: 0, top: corner, bottom: corner, width: edge },
+            w:  { left: 0, top: corner, bottom: corner, width: edge },
+            ne: { top: 0, right: 0, width: corner, height: corner },
+            nw: { top: 0, left: 0, width: corner, height: corner },
+            se: { bottom: 0, right: 0, width: corner, height: corner },
+            sw: { bottom: 0, left: 0, width: corner, height: corner }
+        };
+        return Object.keys(handles).map((dir) => (
+            <div
+                key={dir}
+                onMouseDown={this.handleResizeStart(dir)}
+                style={{
+                    position: 'absolute',
+                    zIndex: 1,
+                    cursor: RESIZE_CURSORS[dir],
+                    ...handles[dir]
+                }}
+            />
+        ));
     }
 
     handleMouseUp = () => {
@@ -137,7 +245,6 @@ class DraggableBox extends React.Component {
             padding: '5px',
             overflow: 'hidden', 
             position: 'absolute',
-            resize: 'both',
             userSelect: 'none',
             zIndex: 10200
         };
@@ -150,6 +257,7 @@ class DraggableBox extends React.Component {
                 }}
                 ref={this.boxRef}
             >   
+                {this.renderResizeHandles()}
                 <div className="border-bottom border-2" style={{ 
                     minHeight: '30px', 
                     maxHeight: '30px', 
@@ -168,7 +276,13 @@ class DraggableBox extends React.Component {
                         <i className="bi bi-square window-icon" title="maksimer" hidden={!showMinimizeButton} onClick={() => this.setState({ isMaximized: true })}  ></i>
                     </div>
                 </div>
-                <div className="draggable-children">
+                <div className="draggable-children" style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    flex: '1 1 auto',
+                    minHeight: 0,
+                    overflow: 'auto'
+                }}>
                  {maximized && children }
                 </div>
             </div>

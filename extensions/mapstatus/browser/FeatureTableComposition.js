@@ -173,9 +173,9 @@ class FeatureTableComposition extends React.Component {
                     </ul>
 
                     {/* Tab content */}
-                    <div className="tab-content">
+                    <div className="tab-content" style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>
                         {activeTab === FeatureTableComposition.Ledninger && (
-                            <div className="tab-pane fade show active" role="tabpanel">
+                            <div className="tab-pane fade show active" role="tabpanel" style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>
                                 <FeatureTablePipe
                                     autoZoom={this.state?.autoZoom}
                                     activeProject={this.props.activeProject}
@@ -206,7 +206,7 @@ class FeatureTableComposition extends React.Component {
                         )}
 
                         {activeTab === FeatureTableComposition.Broende && (
-                            <div className="tab-pane fade show active" role="tabpanel">
+                            <div className="tab-pane fade show active" role="tabpanel" style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>
                                 <FeatureTableNode
                                     autoZoom={this.state?.autoZoom}
                                     activeProject={this.props.activeProject}
