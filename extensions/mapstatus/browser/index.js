@@ -13,6 +13,7 @@ import DraggableBox from "./DraggableBox.js";
 import FeatureTableComposition from './FeatureTableComposition.js'
 
 import ProjectSelector from "./ProjectSelector.js";
+import EditItemModal from "./EditItemModal.js";
 import FeaturePipe from "./FeaturePipe.js";
 import FeatureNode from "./FeatureNode.js";
 
@@ -196,6 +197,8 @@ module.exports = {
                     pipeIsActive: true,
                     isReadOnly: true,
                     projects: [],
+                    udbyder: [],
+                    showUdbyderModal: false,
                     selectedFeature: {},
                     selectFeatureAtClick: false, // true=tilføj udpeget feature, false=vælg feature  
                     showFeatureDetails: false   
@@ -209,13 +212,46 @@ module.exports = {
             }
 
             componentDidMount() {
-                this.buildProjectList();
+                if (this.state.isLoggedIn) {
+                    this.buildProjectList();
+                    this.buildUdbyderList();    
+                }
             }
 
             componentDidUpdate() {
             }
 
+            buildUdbyderList = (force = false) => {
+                if (!force && this.state.udbyder && this.state.udbyder.length > 0) {
+                    return Promise.resolve();
+                }
+                return this.state.projectManager?.getUdbyderAsync()
+                    .then((udbyderOptions) => {
+                        if (udbyderOptions && udbyderOptions.length > 0) {
+                            this.setState({ udbyder: udbyderOptions });
+                        } else {
+                            this.setState({ udbyder: [] });
+                        }
+                    })
+                    .catch((error) => {
+                        console.log("Error fetching udbyder:", error);
+                        this.setState({ udbyder: [] });
+                    });
+            };
 
+            handleUdbyderSave = async (udbyder) => {
+                const data = await this.state.projectManager.saveUdbyderAsync(udbyder);
+                const savedId = data?.returning?.[0]?.id || udbyder.id;
+                await this.buildUdbyderList(true);
+                if (savedId) {
+                    this.setState((prev) => ({
+                        activeProject: { ...prev.activeProject, udbyder: savedId }
+                    }));
+                }
+                this.setState({ showUdbyderModal: false });
+            };
+       
+                 
             buildProjectList = () => {
 
                 const skema = this.getSkema();
@@ -239,7 +275,7 @@ module.exports = {
                         } else {
                             backboneEvents.get().trigger(`${MAPSTATUS_MODULE_NAME}:enableReadOnly`);
                         }
-
+                        this.buildUdbyderList();
                     })
                     .catch((error) => {
                         this.setState({ isLoggedIn: false });
@@ -249,13 +285,15 @@ module.exports = {
                     });
             };
 
-            exportExcel = () => {
+            exportExcel = async () => {
                 if (!this.state.activeProject) {
                     alert("Ingen aktivt projekt valgt.");
                     return;
                 }
                 const kundenavn = this.getKundeNavn();
-                const excelExportManager = new ExcelExportManager(this.state.activeProject, this.state.nodeManager, this.state.pipeManager);
+                const udbyderId = this.state.activeProject?.udbyderid;
+                const udbyderData = await this.state.projectManager?.getUdbyderByIdAsync(udbyderId);    
+                const excelExportManager = new ExcelExportManager(this.state.activeProject, this.state.nodeManager, this.state.pipeManager, udbyderData);
                 excelExportManager.downloadExcel(kundenavn);
             };
 
@@ -431,9 +469,22 @@ module.exports = {
                                     onDrawNewProject={_self.startDraw}
                                     skema={skema}
                                     style={styleObject}
+                                    udbyder={this.state.udbyder}
+                                    onEditUdbyder={() => this.setState({ showUdbyderModal: true })}
                                 />
                             )}
                         </div>
+
+                        {this.state.showUdbyderModal &&
+                            ReactDOM.createPortal(
+                                <EditItemModal
+                                    title="Udbyder"
+                                    items={this.state.udbyder}
+                                    selectedId={this.state.activeProject?.udbyderid}
+                                    onClose={() => this.setState({ showUdbyderModal: false })}
+                                    onSave={this.handleUdbyderSave}
+                                />, this.portalContainer)
+                        }
 
 
                         {this.state.pipeManager && !this.isNewProject &&

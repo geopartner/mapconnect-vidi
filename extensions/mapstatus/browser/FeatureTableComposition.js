@@ -40,6 +40,15 @@ class FeatureTableComposition extends React.Component {
         this.props.pipeManager?.clearSelect();
         this.props.nodeManager?.clearSelect();
 
+        // Only features of the active tab can be selected in the map
+        const pipeIsActive = tab === FeatureTableComposition.Ledninger;
+        if (this.props.pipeManager) {
+            this.props.pipeManager.layerIsActive = pipeIsActive;
+        }
+        if (this.props.nodeManager) {
+            this.props.nodeManager.layerIsActive = !pipeIsActive;
+        }
+
         this.props.pipeManager?.redraw(null);
         this.props.nodeManager?.redraw(null);
 
@@ -71,6 +80,12 @@ class FeatureTableComposition extends React.Component {
     componentWillUnmount() {
         if (this.map) {
             this.map.off('click', this.handleMapClick);
+        }
+        if (this.props.pipeManager) {
+            this.props.pipeManager.layerIsActive = true;
+        }
+        if (this.props.nodeManager) {
+            this.props.nodeManager.layerIsActive = true;
         }
     };
      
@@ -109,11 +124,14 @@ class FeatureTableComposition extends React.Component {
         await this.props.nodeManager?.saveFeatureAsync(this.props.skema, this.props.activeProject);
         this.forceUpdate();
     };
-     exportExcel = () => {
+
+    exportExcel = () => {
         if (!this.props.activeProject) {
             alert("Ingen aktivt projekt valgt.");
             return;
         }
+        const getUdbyderId = this.props.activeProject?.udbyderid;
+        
         const kundenavn = this.props.kundenavn;
         const excelExportManager = new ExcelExportManager(this.props.activeProject, this.props.nodeManager, this.props.pipeManager);
         excelExportManager.downloadExcel(kundenavn);
@@ -173,9 +191,9 @@ class FeatureTableComposition extends React.Component {
                     </ul>
 
                     {/* Tab content */}
-                    <div className="tab-content">
+                    <div className="tab-content" style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>
                         {activeTab === FeatureTableComposition.Ledninger && (
-                            <div className="tab-pane fade show active" role="tabpanel">
+                            <div className="tab-pane fade show active" role="tabpanel" style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>
                                 <FeatureTablePipe
                                     autoZoom={this.state?.autoZoom}
                                     activeProject={this.props.activeProject}
@@ -206,7 +224,7 @@ class FeatureTableComposition extends React.Component {
                         )}
 
                         {activeTab === FeatureTableComposition.Broende && (
-                            <div className="tab-pane fade show active" role="tabpanel">
+                            <div className="tab-pane fade show active" role="tabpanel" style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>
                                 <FeatureTableNode
                                     autoZoom={this.state?.autoZoom}
                                     activeProject={this.props.activeProject}

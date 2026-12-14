@@ -87,9 +87,8 @@ class FeatureTablePipe extends React.Component {
         this.setState({
             selectedRowIndex: si,
             selectedFeatureId: selectedFeatureId
-        });
+        }, this.scrollToRow);
 
-        this.scrollToRow();
         this.props.featuresManager?.hilite(selectedFeatureId);
 
         const feature = selectedFeatureId === 0
@@ -270,7 +269,7 @@ class FeatureTablePipe extends React.Component {
         const biSelectMapCheck = selectFeatureAtClick ? 'bi bi-plus-square' : 'bi  bi-info-circle';
         const biCheck = this.props.autoZoom ? 'bi bi-check2-circle small' : 'bi bi-circle small';
         return (
-           <div>
+           <div style={{ display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 }}>
                 
                 {this.state.urlDialog && (
                     <UrlDialog
@@ -291,7 +290,7 @@ class FeatureTablePipe extends React.Component {
                         feature={this.state.selectedFeature}
                     />
                 )}
-                <div className="d-flex flex-column" style={{ flex: '1 1 auto', height: '500px', cursor: 'pointer', border: '1px solid gray',  padding: '5px'}} >
+                <div className="d-flex flex-column" style={{ flex: '1 1 auto', minHeight: 0, cursor: 'pointer', border: '1px solid gray',  padding: '5px'}} >
                     <div className="row mb-2 align-items-end" style={{ flex: '0 0 auto' }} >
                         <div onClick={onAutoZoomChange} className="col-2">
                             <div
