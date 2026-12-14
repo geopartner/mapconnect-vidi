@@ -25,6 +25,12 @@ class FeaturePipe extends React.Component {
         this.setState({ bem: this.props?.feature?.properties?.bem || "" });
     }
 
+    componentDidUpdate(prevProps) {
+        if (prevProps.feature !== this.props.feature) {
+            this.setState({ bem: this.props?.feature?.properties?.bem || "" });
+        }
+    }
+
     handleVideoLink = (id) => {
         const skema = this.props.skema;
         this.props.featuresManager?.getLedningFilmfilAsync(skema, id)
@@ -65,9 +71,9 @@ class FeaturePipe extends React.Component {
     };
 
   
-    setBemChange = (bem) => {
-        this.setState({ bem: bem });
-    }
+    // setBemChange = (bem) => {
+    //     this.setState({ bem: bem });
+    // }
 
     render() {
         const  { feature } = this.props;

@@ -40,6 +40,15 @@ class FeatureTableComposition extends React.Component {
         this.props.pipeManager?.clearSelect();
         this.props.nodeManager?.clearSelect();
 
+        // Only features of the active tab can be selected in the map
+        const pipeIsActive = tab === FeatureTableComposition.Ledninger;
+        if (this.props.pipeManager) {
+            this.props.pipeManager.layerIsActive = pipeIsActive;
+        }
+        if (this.props.nodeManager) {
+            this.props.nodeManager.layerIsActive = !pipeIsActive;
+        }
+
         this.props.pipeManager?.redraw(null);
         this.props.nodeManager?.redraw(null);
 
@@ -71,6 +80,12 @@ class FeatureTableComposition extends React.Component {
     componentWillUnmount() {
         if (this.map) {
             this.map.off('click', this.handleMapClick);
+        }
+        if (this.props.pipeManager) {
+            this.props.pipeManager.layerIsActive = true;
+        }
+        if (this.props.nodeManager) {
+            this.props.nodeManager.layerIsActive = true;
         }
     };
      

@@ -276,14 +276,15 @@ class DraggableBox extends React.Component {
                         <i className="bi bi-square window-icon" title="maksimer" hidden={!showMinimizeButton} onClick={() => this.setState({ isMaximized: true })}  ></i>
                     </div>
                 </div>
+                {/* Children stay mounted when minimized so their event listeners (e.g. map click selection) keep working */}
                 <div className="draggable-children" style={{
-                    display: 'flex',
+                    display: maximized ? 'flex' : 'none',
                     flexDirection: 'column',
                     flex: '1 1 auto',
                     minHeight: 0,
                     overflow: 'auto'
                 }}>
-                 {maximized && children }
+                 {children}
                 </div>
             </div>
         );
