@@ -520,7 +520,7 @@ router.get(
     "/api/extension/mapstatus/getprojecttemplate/:skema", (req, response) => {
         guard(req, response);
         const skemaNavn = req.params.skema;
-        const sql = `SELECT kundeid, beskrivelse, projektadresse,  status, afdeling, bygherrenavn, bygherreafdeling, bygherreadresse, bygherrepostnr, projektpostnr, projektnavn FROM ${SCHEMA}.${TABLEDATA} WHERE skema='${skemaNavn}' ORDER BY id LIMIT 1`;
+        const sql = `SELECT kundeid, beskrivelse, projektadresse,  status, afdeling, bygherrenavn, bygherreafdeling, bygherreadresse, bygherrepostnr, projektpostnr, projektnavn,udbyderid FROM ${SCHEMA}.${TABLEDATA} WHERE skema='${skemaNavn}' ORDER BY id LIMIT 1`;
 
         SQLAPI(sql, req)
             .then((result) => {
@@ -546,6 +546,7 @@ router.post(
         const {
             navn,
             beskrivelse,
+            kundeid,
             projektadresse,
             editeret,
             oprettet,
@@ -561,11 +562,13 @@ router.post(
             underprojektediteret,
             underprojektoprettet,
             underprojektrevision,
-            underprojektstatus} = createSqlValues(projekt.skema, projekt);
+            underprojektstatus,
+            udbyderid } = createSqlValues(projekt.skema, projekt);
         const sql = `UPDATE  ${SCHEMA}.${TABLEDATA} set
            navn=${navn}, 
            beskrivelse=${beskrivelse}, 
            projektadresse=${projektadresse},
+           kundeid=${kundeid},
            editeret=${editeret},
            oprettet=${oprettet},
            revision=${revision},
@@ -580,7 +583,8 @@ router.post(
            underprojektediteret=${underprojektediteret},
            underprojektoprettet=${underprojektoprettet},
            underprojektrevision=${underprojektrevision},  
-           underprojektstatus=${underprojektstatus} WHERE id = ${projekt.id}`;
+           underprojektstatus=${underprojektstatus},
+           udbyderid=${udbyderid} WHERE id = ${projekt.id}`;
         console.log("SQL: " + sql);
         SQLAPI(sql, req)
             .then((result) => {
@@ -641,8 +645,7 @@ router.get(
     "/api/extension/mapstatus/GetProject/:projektid", (req, response) => {
         guard(req, response);
         const projektid = req.params.projektid;
-
-        const sql = `SELECT id,kundeid,beskrivelse,navn,projektadresse,oprettet,editeret,revision,status,afdeling,bygherrenavn,bygherreafdeling,bygherreadresse,bygherrepostnr,projektnavn,projektpostnr,underprojektstatus,underprojektediteret,underprojektoprettet, underprojektrevision, geojson, geojsonnodes FROM  ${SCHEMA}.${TABLEDATA} where id=${projektid}`;
+        const sql = `SELECT id,kundeid,beskrivelse,navn,projektadresse,oprettet,editeret,revision,status,afdeling,bygherrenavn,bygherreafdeling,bygherreadresse,bygherrepostnr,projektnavn,projektpostnr,underprojektstatus,underprojektediteret,underprojektoprettet, underprojektrevision, geojson, geojsonnodes,udbyderid FROM  ${SCHEMA}.${TABLEDATA} where id=${projektid}`;
 
         SQLAPI(sql, req)
             .then((result) => {

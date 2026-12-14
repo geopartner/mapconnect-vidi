@@ -478,7 +478,7 @@ module.exports = {
                                 <EditItemModal
                                     title="Udbyder"
                                     items={this.state.udbyder}
-                                    selectedId={this.state.activeProject?.udbyder}
+                                    selectedId={this.state.activeProject?.udbyderid}
                                     onClose={() => this.setState({ showUdbyderModal: false })}
                                     onSave={this.handleUdbyderSave}
                                 />, this.portalContainer)

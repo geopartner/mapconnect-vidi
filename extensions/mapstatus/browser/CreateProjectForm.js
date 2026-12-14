@@ -88,14 +88,6 @@ class CreateProjectForm extends React.Component {
     }
 
     componentDidUpdate() {
-        if (this.props.isReadOnly) {
-            return;
-        }
-        const selectEl = this.selectRef.current;
-        const kundeNavn = selectEl.options[selectEl.selectedIndex].text;
-        if (this.props.activeProject?.kundeNavn !== kundeNavn) {
-            this.handleFieldChange("kundeNavn", kundeNavn);
-        }
     }
 
 
@@ -146,8 +138,6 @@ class CreateProjectForm extends React.Component {
                                     value={this.props.activeProject?.kundeid || ''}
                                     onChange={(e) => {
                                         this.handleFieldChange("kundeid", e.target.value);
-                                        const kundeNavn = e.target.options[e.target.selectedIndex].text;
-                                        this.handleFieldChange("kundeNavn", kundeNavn);
                                     }}
                                     readOnly={isReadOnly}
                                     ref={this.selectRef}
@@ -175,8 +165,8 @@ class CreateProjectForm extends React.Component {
                                 <select
                                     className="form-control flex-grow-1"
                                     id="udbyder-select"
-                                    value={this.props.activeProject?.udbyder || ''}
-                                    onChange={(e) => this.handleFieldChange("udbyder", e.target.value)}
+                                    value={this.props.activeProject?.udbyderid || ''}
+                                    onChange={(e) => this.handleFieldChange("udbyderid", e.target.value)}
                                     readOnly={isReadOnly}
                                     disabled={isReadOnly}
                                 >
