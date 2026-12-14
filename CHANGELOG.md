@@ -6,6 +6,7 @@ Large and breaking changes and additions made will be reflected by the date whic
 - mapstatus: Fixed pipe and node table auto-scroll by waiting for the selected row update to commit.
 - mapstatus:Draggable dialog resizeable from all sides.
 - mapstatus:Added excel  template and export functionality 
+- mapstatus: Added edit functions for Udbyder and Kunde in project module
 
 ## 2026.12.04
 - blueIdea/lukkeplan: Bug in removing matr. adresses. Feature attributes altered in datahub.js (matrikelnr/ matrikelnummer and ejerlavskode/ejerlavkode)
