@@ -113,6 +113,7 @@
     "dom-shims": "^0.1.4",
     "dotenv": "^16.0.3",
     "es6-promise": "^4.2.8",
+    "exceljs": "^4.4.0",
     "express": "^4.17.1",
     "express-async-errors": "^3.1.1",
     "express-cluster": "0.0.5",
