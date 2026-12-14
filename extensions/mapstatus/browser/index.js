@@ -285,13 +285,15 @@ module.exports = {
                     });
             };
 
-            exportExcel = () => {
+            exportExcel = async () => {
                 if (!this.state.activeProject) {
                     alert("Ingen aktivt projekt valgt.");
                     return;
                 }
                 const kundenavn = this.getKundeNavn();
-                const excelExportManager = new ExcelExportManager(this.state.activeProject, this.state.nodeManager, this.state.pipeManager);
+                const udbyderId = this.state.activeProject?.udbyderid;
+                const udbyderData = await this.state.projectManager?.getUdbyderByIdAsync(udbyderId);    
+                const excelExportManager = new ExcelExportManager(this.state.activeProject, this.state.nodeManager, this.state.pipeManager, udbyderData);
                 excelExportManager.downloadExcel(kundenavn);
             };
 

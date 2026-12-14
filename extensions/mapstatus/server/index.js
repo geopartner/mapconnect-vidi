@@ -155,6 +155,25 @@ router.get(
     }
 );
 
+router.get(
+    "/api/extension/mapstatus/GetUdbyderById/:id", (req, response) => {
+        guard(req, response);
+
+        const id = parseInt(req.params.id, 10) || 0;
+        const sql = `SELECT id, firmanavn, firmanavn2, adresse, postnr FROM projekt.udbyder WHERE id = ${id}    `;
+
+        SQLAPI(sql, req)
+            .then((result) => {
+                response.json(result);
+            })
+            .catch((err) => {
+                    console.error("Fejl i SQLAPI:", err);
+                response.status(500).send("Fejl ved databaseopslag");
+            });
+    }
+);
+
+
 /**********************************************************************
  * POST /api/extension/mapstatus/SaveUdbyder
  *

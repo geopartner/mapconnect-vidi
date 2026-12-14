@@ -5,10 +5,11 @@
  */
 
 export default class ExcelExportManager {
-    constructor(activeProject,nodeManager, pipeManager) {
+    constructor(activeProject,nodeManager, pipeManager, udbyderData) {
         this.activeProject = activeProject;
         this.nodeManager = nodeManager;
         this.pipeManager = pipeManager; 
+        this.udbyderData = udbyderData;
         this.filename = activeProject.navn.replace(/[^a-zA-Z0-9æøåÆØÅ]/g, '_');
         /*********************************************************************************************************************  
          *  Det er valgt at hårdkode kolonneoverskrifterne i stedet for at hente dem fra geojson filen aht. projektet omfang. * 
@@ -114,13 +115,19 @@ export default class ExcelExportManager {
             rowsNode: this.nodeData(),
             headers: this.headers,
             headersNode: this.headersNode,
-            filename: this.filename
+            udbyderid: this.activeProject.udbyderid,
+            kundeid: this.activeProject.kundeid,
+            filename: this.filename,
+            udbyderData: this.udbyderData
         };
     }
 
     downloadExcel(kundenavn) {
         try {
-            const projectInfo = this.buildExcelData(kundenavn);
+            let projectInfo = this.buildExcelData(kundenavn);
+            const udbyderData = this.udbyderData;
+            projectInfo.udbyderData = udbyderData;  
+            
             if (!projectInfo || !projectInfo.rows || projectInfo.rows.length === 0) {
                 alert("Der er ingen data at eksportere til Excel.");
                 return;

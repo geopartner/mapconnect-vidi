@@ -124,11 +124,14 @@ class FeatureTableComposition extends React.Component {
         await this.props.nodeManager?.saveFeatureAsync(this.props.skema, this.props.activeProject);
         this.forceUpdate();
     };
-     exportExcel = () => {
+
+    exportExcel = () => {
         if (!this.props.activeProject) {
             alert("Ingen aktivt projekt valgt.");
             return;
         }
+        const getUdbyderId = this.props.activeProject?.udbyderid;
+        
         const kundenavn = this.props.kundenavn;
         const excelExportManager = new ExcelExportManager(this.props.activeProject, this.props.nodeManager, this.props.pipeManager);
         excelExportManager.downloadExcel(kundenavn);

@@ -254,6 +254,28 @@ class ExcelGenerator {
     this.assignExcelCell(sheet, 'B10', projekt.projektnavn);
     this.assignExcelCell(sheet, 'B11', projekt.projektadresse);
     this.assignExcelCell(sheet, 'B12', projekt.projektpostnr);
+
+    if (projekt.udbyderData && projekt.udbyderData.firmanavn2) {
+      this.assignExcelCellBoldOnly(sheet, 'B17', projekt.udbyderData?.firmanavn);
+      this.assignExcelCell(sheet, 'B18', projekt.udbyderData?.firmanavn2);
+      this.assignExcelCell(sheet, 'B19', projekt.udbyderData?.adresse);
+      this.assignExcelCell(sheet, 'B20', projekt.udbyderData?.postnr);  
+    }
+
+    if (projekt.udbyderData && !projekt.udbyderData.firmanavn2) {
+      this.assignExcelCellBoldOnly(sheet, 'B17', projekt.udbyderData?.firmanavn);
+      this.assignExcelCell(sheet, 'B18', projekt.udbyderData?.adresse);
+      this.assignExcelCell(sheet, 'B19', projekt.udbyderData?.postnr);  
+      this.assignExcelCell(sheet, 'B20', '');
+    }
+
+    if (!projekt.udbyderData ) {
+      this.assignExcelCell(sheet, 'B17', '');
+      this.assignExcelCell(sheet, 'B18', '');
+      this.assignExcelCell(sheet, 'B19', '');  
+      this.assignExcelCell(sheet, 'B20', '');
+    }
+
   }
 
   assignSamle(sheet, 
