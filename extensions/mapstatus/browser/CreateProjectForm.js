@@ -5,12 +5,15 @@
  */
 
 import React from "react";
+import { createPortal } from "react-dom";
+import EditItemModal from "./EditItemModal.js";
 
 class CreateProjectForm extends React.Component {
     constructor(props) {
         super(props);
         this.state = {
-            kunder: []
+            kunder: [],
+            showKundeModal: false,
         }
         this.selectRef = React.createRef();
         console.log('Constructor props:', props);
@@ -18,14 +21,22 @@ class CreateProjectForm extends React.Component {
 
     componentDidMount() {
         console.log('Mounted props:', this.props);
-        // Fetch customers from the API
-        fetch('/api/extension/mapstatus/GetKunder')
+        this.loadKunder();
+           
+        if (this.props.isNewProject) {
+            this.getTemplate();
+        }
+    }
+
+    loadKunder = () => {
+        return fetch('/api/extension/mapstatus/GetKunder')
             .then(response => response.json())
             .then(data => {
 
                 const result = data.features.map(feature => ({
                     id: feature.properties.id,
-                    navn: feature.properties.kundenavn
+                    navn: feature.properties.kundenavn,
+                    adresse: feature.properties.adresse || ''
                 }))
 
                 this.setState({ kunder: result });
@@ -33,9 +44,30 @@ class CreateProjectForm extends React.Component {
             .catch(error => {
                 console.error('Error fetching customers:', error);
             });
-        if (this.props.isNewProject) {
-            this.getTemplate();
+    }
+
+    handleKundeSave = async (kunde) => {
+        const response = await fetch('/api/extension/mapstatus/SaveKunde', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ id: kunde.id || 0, kundenavn: kunde.navn, adresse: kunde.adresse })
+        });
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
         }
+        const data = await response.json();
+        const savedId = data?.returning?.[0]?.id || kunde.id;
+        await this.loadKunder();
+        if (savedId) {
+            this.props.onProjectChange({
+                ...this.props.activeProject,
+                kundeid: String(savedId),
+                kundeNavn: kunde.navn
+            });
+        }
+        this.setState({ showKundeModal: false });
     }
     getTemplate = () => {
         fetch(`/api/extension/mapstatus/getprojecttemplate/${this.props.skema}`)
@@ -128,10 +160,46 @@ class CreateProjectForm extends React.Component {
                                         </option>
                                     ))}
                                 </select>
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-secondary"
+                                    title="Rediger kunde"
+                                    disabled={isReadOnly}
+                                    onClick={() => this.setState({ showKundeModal: true })}
+                                >
+                                    <i className="bi bi-pencil"></i>
+                                </button>
                             </div>
+                            <div className="d-flex align-items-center gap-2 mb-2">
+                                <label htmlFor="udbyder-select" className="form-label fw-bold" style={{minWidth: '140px'}}>Udbyder</label>
+                                <select
+                                    className="form-control flex-grow-1"
+                                    id="udbyder-select"
+                                    value={this.props.activeProject?.udbyder || ''}
+                                    onChange={(e) => this.handleFieldChange("udbyder", e.target.value)}
+                                    readOnly={isReadOnly}
+                                    disabled={isReadOnly}
+                                >
+                                    <option value="">Vælg udbyder</option>
+                                    {this.props.udbyder.map((ud) => (
+                                        <option key={ud.id} value={ud.id}>
+                                            {ud.label}
+                                        </option>
+                                    ))}
+                                </select>
+                                <button
+                                    type="button"
+                                    className="btn btn-outline-secondary"
+                                    title="Rediger udbyder"
+                                    disabled={isReadOnly}
+                                    onClick={() => this.props.onEditUdbyder?.(this.props.activeProject?.udbyder || '')}
+                                >
+                                    <i className="bi bi-pencil"></i>
+                                </button>
+                            </div>  
 
                             <div className="d-flex align-items-center gap-2 mb-2">
-                                <label className="form-label" style={{minWidth: '140px'}}>Afdelingsnavn</label>
+                                <label className="form-label" style={{minWidth: '140px'}}>Afdeling navn</label>
                                 <input
                                     className="form-control flex-grow-1"
                                     placeholder="Afdelingsnavn"
@@ -387,6 +455,19 @@ class CreateProjectForm extends React.Component {
                         </div>
                     )}
                 </>
+                {this.state.showKundeModal && createPortal(
+                    <EditItemModal
+                        title="Kunde"
+                        items={this.state.kunder}
+                        fields={[
+                            { key: 'navn', label: 'Kundenavn', required: true },
+                            { key: 'adresse', label: 'Adresse' }
+                        ]}
+                        selectedId={activeProject?.kundeid}
+                        onClose={() => this.setState({ showKundeModal: false })}
+                        onSave={this.handleKundeSave}
+                    />, document.body)
+                }
             </div >
         );
     }

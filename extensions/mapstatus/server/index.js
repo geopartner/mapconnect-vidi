@@ -72,7 +72,9 @@ function SQLAPI(q, req, options = null, timeout = 5000) {
     if (options) {
         postData = Object.assign({}, postData, options);
     }
+    
     var url = GC2_HOST + "/api/v2/sql/" + userstr;
+    console.log("SQLAPI called with query: ", url, " and postData: ", postData);
     postData = JSON.stringify(postData);
     var options = {
         method: "POST",
@@ -132,6 +134,66 @@ router.get(
             .catch((err) => {
                 console.error("Fejl i SQLAPI:", err);
                 response.status(500).send("Fejl ved databaseopslag");
+            });
+    }
+);
+
+router.get(
+    "/api/extension/mapstatus/GetUdbyder", (req, response) => {
+        guard(req, response);
+
+        const sql = `SELECT id, firmanavn, firmanavn2, adresse, postnr FROM projekt.udbyder order by id`;
+
+        SQLAPI(sql, req)
+            .then((result) => {
+                response.json(result);
+            })
+            .catch((err) => {
+                    console.error("Fejl i SQLAPI:", err);
+                response.status(500).send("Fejl ved databaseopslag");
+            });
+    }
+);
+
+/**********************************************************************
+ * POST /api/extension/mapstatus/SaveUdbyder
+ *
+ *  Opretter (id = 0) eller opdaterer et firma i projekt.udbyder
+ *
+ **********************************************************************/
+router.post(
+    "/api/extension/mapstatus/SaveUdbyder", (req, response) => {
+        guard(req, response);
+        if (response.headersSent) {
+            return;
+        }
+
+        const id = parseInt(req.body?.id, 10) || 0;
+        const firmanavn = String(req.body?.firmanavn || '').trim();
+        if (!firmanavn) {
+            response.status(400).send("Firmanavn mangler");
+            return;
+        }
+        const toSql = (value) => {
+            const text = String(value || '').trim();
+            return text ? `'${text.replace(/'/g, "''")}'` : 'null';
+        };
+        const firmanavnSql = toSql(firmanavn);
+        const firmanavn2Sql = toSql(req.body?.firmanavn2);
+        const adresseSql = toSql(req.body?.adresse);
+        const postnrSql = toSql(req.body?.postnr);
+
+        const sql = id > 0
+            ? `UPDATE projekt.udbyder SET firmanavn = ${firmanavnSql}, firmanavn2 = ${firmanavn2Sql}, adresse = ${adresseSql}, postnr = ${postnrSql} WHERE id = ${id} RETURNING id`
+            : `INSERT INTO projekt.udbyder (firmanavn, firmanavn2, adresse, postnr) VALUES (${firmanavnSql}, ${firmanavn2Sql}, ${adresseSql}, ${postnrSql}) RETURNING id`;
+
+        SQLAPI(sql, req)
+            .then((result) => {
+                response.json(result);
+            })
+            .catch((err) => {
+                console.error("Fejl i SQLAPI:", err);
+                response.status(500).send("Fejl ved gem af udbyder i database");
             });
     }
 );
@@ -229,6 +291,44 @@ router.get(
             .catch((err) => {
                 console.error("Fejl i SQLAPI:", err);
                 response.status(500).send("Fejl ved databaseopslag");
+            });
+    }
+);
+
+/**********************************************************************
+ * POST /api/extension/mapstatus/SaveKunde
+ *
+ *  Opretter (id = 0) eller opdaterer en kunde i projekt.kunde
+ *
+ **********************************************************************/
+router.post(
+    "/api/extension/mapstatus/SaveKunde", (req, response) => {
+        guard(req, response);
+        if (response.headersSent) {
+            return;
+        }
+
+        const id = parseInt(req.body?.id, 10) || 0;
+        const kundenavn = String(req.body?.kundenavn || '').trim();
+        const adresse = String(req.body?.adresse || '').trim();
+        if (!kundenavn) {
+            response.status(400).send("Kundenavn mangler");
+            return;
+        }
+        const kundenavnSql = `'${kundenavn.replace(/'/g, "''")}'`;
+        const adresseSql = adresse ? `'${adresse.replace(/'/g, "''")}'` : 'null';
+
+        const sql = id > 0
+            ? `UPDATE projekt.kunde SET kundenavn = ${kundenavnSql}, adresse = ${adresseSql} WHERE id = ${id} RETURNING id`
+            : `INSERT INTO projekt.kunde (kundenavn, adresse) VALUES (${kundenavnSql}, ${adresseSql}) RETURNING id`;
+
+        SQLAPI(sql, req)
+            .then((result) => {
+                response.json(result);
+            })
+            .catch((err) => {
+                console.error("Fejl i SQLAPI:", err);
+                response.status(500).send("Fejl ved gem af kunde i database");
             });
     }
 );
