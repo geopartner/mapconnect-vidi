@@ -375,6 +375,7 @@ function createSqlValues(skema, projekt) {
     const underprojektstatus = projekt.underprojektstatus ? `'${projekt.underprojektstatus}'` : '1';;
     const geojson = getGeojsonPipes(projekt);
     const geojsonNodes = getGeojsonNodes(projekt);
+    const udbyderid = projekt.udbyderid ? `${projekt.udbyderid}` : 'null';
     
     return {
         skema: `'${skema}'`,
@@ -398,7 +399,8 @@ function createSqlValues(skema, projekt) {
         underprojektrevision: underprojektrevision,
         underprojektstatus: underprojektstatus,
         geojson: geojson,
-        geojsonnodes: geojsonNodes
+        geojsonnodes: geojsonNodes,
+        udbyderid: udbyderid
     };
 }
 
@@ -438,7 +440,8 @@ router.post(
             underprojektrevision,
             underprojektstatus,
             geojson,
-            geojsonnodes } = createSqlValues(skemaNavn, projekt);
+            geojsonnodes,
+            udbyderid } = createSqlValues(skemaNavn, projekt);
         // tilføj oprettet dato hvis ikke angivet
         if (!oprettet || oprettet === 'null') {
             const idag = moment().format("YYYY-MM-DD");
@@ -466,7 +469,8 @@ router.post(
           underprojektrevision,
           underprojektstatus, 
           geojson,
-          geojsonnodes  )
+          geojsonnodes, 
+          udbyderid )
           VALUES (
           ${skema}, 
           ${navn}, 
@@ -489,7 +493,8 @@ router.post(
           ${underprojektrevision}, 
           ${underprojektstatus}, 
           ${geojson},
-          ${geojsonnodes} )
+          ${geojsonnodes},
+          ${udbyderid} )
           RETURNING id`;
         console.log("*** update SQL: " + sql);
 

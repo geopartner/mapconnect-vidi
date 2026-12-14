@@ -98,7 +98,8 @@ export default class ProjectManager extends DataManager {
             status: '',
             underprojektediteret: '',
             underprojektrevision: '',
-            underprojektstatus: ''
+            underprojektstatus: '',
+            udbyderid: ''
         };
     }
 

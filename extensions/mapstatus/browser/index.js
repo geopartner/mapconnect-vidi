@@ -476,7 +476,7 @@ module.exports = {
                         {this.state.showUdbyderModal &&
                             ReactDOM.createPortal(
                                 <EditItemModal
-                                    title="Firma"
+                                    title="Udbyder"
                                     items={this.state.udbyder}
                                     selectedId={this.state.activeProject?.udbyder}
                                     onClose={() => this.setState({ showUdbyderModal: false })}
