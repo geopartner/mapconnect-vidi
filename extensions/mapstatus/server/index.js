@@ -10,6 +10,7 @@ var config = require("../../../config/config.js");
 var configExtension = require("../../../config/gp/config.extensions.js");
 var moment = require("moment");
 var fetch = require("node-fetch");
+var ExcelGenerator = require('./excelGenerator.js');
 
 GC2_HOST = config.gc2.host;
 moment.locale("da_DK");
@@ -71,7 +72,9 @@ function SQLAPI(q, req, options = null, timeout = 5000) {
     if (options) {
         postData = Object.assign({}, postData, options);
     }
+    
     var url = GC2_HOST + "/api/v2/sql/" + userstr;
+    console.log("SQLAPI called with query: ", url, " and postData: ", postData);
     postData = JSON.stringify(postData);
     var options = {
         method: "POST",
@@ -131,6 +134,85 @@ router.get(
             .catch((err) => {
                 console.error("Fejl i SQLAPI:", err);
                 response.status(500).send("Fejl ved databaseopslag");
+            });
+    }
+);
+
+router.get(
+    "/api/extension/mapstatus/GetUdbyder", (req, response) => {
+        guard(req, response);
+
+        const sql = `SELECT id, firmanavn, firmanavn2, adresse, postnr FROM projekt.udbyder order by id`;
+
+        SQLAPI(sql, req)
+            .then((result) => {
+                response.json(result);
+            })
+            .catch((err) => {
+                    console.error("Fejl i SQLAPI:", err);
+                response.status(500).send("Fejl ved databaseopslag");
+            });
+    }
+);
+
+router.get(
+    "/api/extension/mapstatus/GetUdbyderById/:id", (req, response) => {
+        guard(req, response);
+
+        const id = parseInt(req.params.id, 10) || 0;
+        const sql = `SELECT id, firmanavn, firmanavn2, adresse, postnr FROM projekt.udbyder WHERE id = ${id}    `;
+
+        SQLAPI(sql, req)
+            .then((result) => {
+                response.json(result);
+            })
+            .catch((err) => {
+                    console.error("Fejl i SQLAPI:", err);
+                response.status(500).send("Fejl ved databaseopslag");
+            });
+    }
+);
+
+
+/**********************************************************************
+ * POST /api/extension/mapstatus/SaveUdbyder
+ *
+ *  Opretter (id = 0) eller opdaterer et firma i projekt.udbyder
+ *
+ **********************************************************************/
+router.post(
+    "/api/extension/mapstatus/SaveUdbyder", (req, response) => {
+        guard(req, response);
+        if (response.headersSent) {
+            return;
+        }
+
+        const id = parseInt(req.body?.id, 10) || 0;
+        const firmanavn = String(req.body?.firmanavn || '').trim();
+        if (!firmanavn) {
+            response.status(400).send("Firmanavn mangler");
+            return;
+        }
+        const toSql = (value) => {
+            const text = String(value || '').trim();
+            return text ? `'${text.replace(/'/g, "''")}'` : 'null';
+        };
+        const firmanavnSql = toSql(firmanavn);
+        const firmanavn2Sql = toSql(req.body?.firmanavn2);
+        const adresseSql = toSql(req.body?.adresse);
+        const postnrSql = toSql(req.body?.postnr);
+
+        const sql = id > 0
+            ? `UPDATE projekt.udbyder SET firmanavn = ${firmanavnSql}, firmanavn2 = ${firmanavn2Sql}, adresse = ${adresseSql}, postnr = ${postnrSql} WHERE id = ${id} RETURNING id`
+            : `INSERT INTO projekt.udbyder (firmanavn, firmanavn2, adresse, postnr) VALUES (${firmanavnSql}, ${firmanavn2Sql}, ${adresseSql}, ${postnrSql}) RETURNING id`;
+
+        SQLAPI(sql, req)
+            .then((result) => {
+                response.json(result);
+            })
+            .catch((err) => {
+                console.error("Fejl i SQLAPI:", err);
+                response.status(500).send("Fejl ved gem af udbyder i database");
             });
     }
 );
@@ -232,6 +314,44 @@ router.get(
     }
 );
 
+/**********************************************************************
+ * POST /api/extension/mapstatus/SaveKunde
+ *
+ *  Opretter (id = 0) eller opdaterer en kunde i projekt.kunde
+ *
+ **********************************************************************/
+router.post(
+    "/api/extension/mapstatus/SaveKunde", (req, response) => {
+        guard(req, response);
+        if (response.headersSent) {
+            return;
+        }
+
+        const id = parseInt(req.body?.id, 10) || 0;
+        const kundenavn = String(req.body?.kundenavn || '').trim();
+        const adresse = String(req.body?.adresse || '').trim();
+        if (!kundenavn) {
+            response.status(400).send("Kundenavn mangler");
+            return;
+        }
+        const kundenavnSql = `'${kundenavn.replace(/'/g, "''")}'`;
+        const adresseSql = adresse ? `'${adresse.replace(/'/g, "''")}'` : 'null';
+
+        const sql = id > 0
+            ? `UPDATE projekt.kunde SET kundenavn = ${kundenavnSql}, adresse = ${adresseSql} WHERE id = ${id} RETURNING id`
+            : `INSERT INTO projekt.kunde (kundenavn, adresse) VALUES (${kundenavnSql}, ${adresseSql}) RETURNING id`;
+
+        SQLAPI(sql, req)
+            .then((result) => {
+                response.json(result);
+            })
+            .catch((err) => {
+                console.error("Fejl i SQLAPI:", err);
+                response.status(500).send("Fejl ved gem af kunde i database");
+            });
+    }
+);
+
 function getGeojsonNodes(projekt) {
     let geoJson = '';
     if (projekt.geojsonnodes && typeof projekt.geojsonnodes === 'object') {
@@ -274,6 +394,7 @@ function createSqlValues(skema, projekt) {
     const underprojektstatus = projekt.underprojektstatus ? `'${projekt.underprojektstatus}'` : '1';;
     const geojson = getGeojsonPipes(projekt);
     const geojsonNodes = getGeojsonNodes(projekt);
+    const udbyderid = projekt.udbyderid ? `${projekt.udbyderid}` : 'null';
     
     return {
         skema: `'${skema}'`,
@@ -297,7 +418,8 @@ function createSqlValues(skema, projekt) {
         underprojektrevision: underprojektrevision,
         underprojektstatus: underprojektstatus,
         geojson: geojson,
-        geojsonnodes: geojsonNodes
+        geojsonnodes: geojsonNodes,
+        udbyderid: udbyderid
     };
 }
 
@@ -337,7 +459,8 @@ router.post(
             underprojektrevision,
             underprojektstatus,
             geojson,
-            geojsonnodes } = createSqlValues(skemaNavn, projekt);
+            geojsonnodes,
+            udbyderid } = createSqlValues(skemaNavn, projekt);
         // tilføj oprettet dato hvis ikke angivet
         if (!oprettet || oprettet === 'null') {
             const idag = moment().format("YYYY-MM-DD");
@@ -365,7 +488,8 @@ router.post(
           underprojektrevision,
           underprojektstatus, 
           geojson,
-          geojsonnodes  )
+          geojsonnodes, 
+          udbyderid )
           VALUES (
           ${skema}, 
           ${navn}, 
@@ -388,7 +512,8 @@ router.post(
           ${underprojektrevision}, 
           ${underprojektstatus}, 
           ${geojson},
-          ${geojsonnodes} )
+          ${geojsonnodes},
+          ${udbyderid} )
           RETURNING id`;
         console.log("*** update SQL: " + sql);
 
@@ -414,7 +539,7 @@ router.get(
     "/api/extension/mapstatus/getprojecttemplate/:skema", (req, response) => {
         guard(req, response);
         const skemaNavn = req.params.skema;
-        const sql = `SELECT kundeid, beskrivelse, projektadresse,  status, afdeling, bygherrenavn, bygherreafdeling, bygherreadresse, bygherrepostnr, projektpostnr, projektnavn FROM ${SCHEMA}.${TABLEDATA} WHERE skema='${skemaNavn}' ORDER BY id LIMIT 1`;
+        const sql = `SELECT kundeid, beskrivelse, projektadresse,  status, afdeling, bygherrenavn, bygherreafdeling, bygherreadresse, bygherrepostnr, projektpostnr, projektnavn,udbyderid FROM ${SCHEMA}.${TABLEDATA} WHERE skema='${skemaNavn}' ORDER BY id LIMIT 1`;
 
         SQLAPI(sql, req)
             .then((result) => {
@@ -440,6 +565,7 @@ router.post(
         const {
             navn,
             beskrivelse,
+            kundeid,
             projektadresse,
             editeret,
             oprettet,
@@ -455,11 +581,13 @@ router.post(
             underprojektediteret,
             underprojektoprettet,
             underprojektrevision,
-            underprojektstatus} = createSqlValues(projekt.skema, projekt);
+            underprojektstatus,
+            udbyderid } = createSqlValues(projekt.skema, projekt);
         const sql = `UPDATE  ${SCHEMA}.${TABLEDATA} set
            navn=${navn}, 
            beskrivelse=${beskrivelse}, 
            projektadresse=${projektadresse},
+           kundeid=${kundeid},
            editeret=${editeret},
            oprettet=${oprettet},
            revision=${revision},
@@ -474,7 +602,8 @@ router.post(
            underprojektediteret=${underprojektediteret},
            underprojektoprettet=${underprojektoprettet},
            underprojektrevision=${underprojektrevision},  
-           underprojektstatus=${underprojektstatus} WHERE id = ${projekt.id}`;
+           underprojektstatus=${underprojektstatus},
+           udbyderid=${udbyderid} WHERE id = ${projekt.id}`;
         console.log("SQL: " + sql);
         SQLAPI(sql, req)
             .then((result) => {
@@ -535,8 +664,7 @@ router.get(
     "/api/extension/mapstatus/GetProject/:projektid", (req, response) => {
         guard(req, response);
         const projektid = req.params.projektid;
-
-        const sql = `SELECT id,kundeid,beskrivelse,navn,projektadresse,oprettet,editeret,revision,status,afdeling,bygherrenavn,bygherreafdeling,bygherreadresse,bygherrepostnr,projektnavn,projektpostnr,underprojektstatus,underprojektediteret,underprojektoprettet, underprojektrevision, geojson, geojsonnodes FROM  ${SCHEMA}.${TABLEDATA} where id=${projektid}`;
+        const sql = `SELECT id,kundeid,beskrivelse,navn,projektadresse,oprettet,editeret,revision,status,afdeling,bygherrenavn,bygherreafdeling,bygherreadresse,bygherrepostnr,projektnavn,projektpostnr,underprojektstatus,underprojektediteret,underprojektoprettet, underprojektrevision, geojson, geojsonnodes,udbyderid FROM  ${SCHEMA}.${TABLEDATA} where id=${projektid}`;
 
         SQLAPI(sql, req)
             .then((result) => {
@@ -548,6 +676,7 @@ router.get(
             });
     });
 
+
 /**********************************************************************
  * POST "/api/extension/mapstatus/buildexcel
  * 
@@ -556,10 +685,8 @@ router.get(
  *  
  **********************************************************************/
 
-
-
 router.post(
-    "/api/extension/mapstatus/buildexcel/", (req, response) => {
+    "/api/extension/mapstatus/buildexcel/", async (req, response) => {
         try {
             guard(req, response);
             const projektInfo = req.body;
@@ -569,50 +696,45 @@ router.post(
                 return response.status(400).send("Invalid project information provided");
             }
 
-            getExcelFromLambda(projektInfo)
-                .then((base64Data) => {
-                    const buffer = Buffer.from(base64Data, "base64");
+            const excelGenerator = new ExcelGenerator(projektInfo);
+            const excelBuffer = await excelGenerator.generateBuffer();
+            const filename = `${projektInfo.filename || 'projekt'}.xlsx`;
 
-                    response.setHeader('Content-Disposition', `attachment; filename="${projektInfo.filename || 'projekt'}.xlsx"`);
-                    response.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-                    response.send(buffer);
-                })
-                .catch((error) => {
-                    console.error("Error generating Excel file:", error);
-                    response.status(500).send("Error generating Excel file");
-                }
-                );
+            response.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+            response.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            response.send(Buffer.from(excelBuffer));
         } catch (error) {
-            console.error("Fejl ved oprettelse af Excel-fil:", error);
-            response.status(500).send("Fejl ved oprettelse af Excel-fil");
+            const message = error instanceof Error ? error.message : String(error);
+            console.error("Fejl ved oprettelse af Excel-fil:", message);
+            response.status(500).send(message);
         }
     });
 
-async function getExcelFromLambda(projektInfo) {
-    const url = configExtension.mapstatus.excelLambdaUrl;
-    const argBody = (typeof projektInfo === 'string') ? projektInfo : JSON.stringify(projektInfo);
-    return new Promise(async (resolve, reject) => {
-        try {
-            const response = await fetch(url, {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json; charset=utf-8",
-                    Accept: "application/json",
-                },
-                body: argBody,
-            });
+// async function getExcelFromLambda(projektInfo) {
+//     const url = configExtension.mapstatus.excelLambdaUrl;
+//     const argBody = (typeof projektInfo === 'string') ? projektInfo : JSON.stringify(projektInfo);
+//     return new Promise(async (resolve, reject) => {
+//         try {
+//             const response = await fetch(url, {
+//                 method: "POST",
+//                 headers: {
+//                     "Content-Type": "application/json; charset=utf-8",
+//                     Accept: "application/json",
+//                 },
+//                 body: argBody,
+//             });
 
-            if (!response.ok) {
-                const errorText = await response.text();
-                console.error(`Lambda request failed: ${response.status} ${errorText}`);
-                return reject(`Lambda request failed: ${response.status} ${errorText}`);
-            }
-            const data = await response.text();
-            resolve(data);
-        } catch (error) {
-            reject(error);
-        }
-    });
-}
+//             if (!response.ok) {
+//                 const errorText = await response.text();
+//                 console.error(`Lambda request failed: ${response.status} ${errorText}`);
+//                 return reject(`Lambda request failed: ${response.status} ${errorText}`);
+//             }
+//             const data = await response.text();
+//             resolve(data);
+//         } catch (error) {
+//             reject(error);
+//         }
+//     });
+// }
 
 module.exports = router;

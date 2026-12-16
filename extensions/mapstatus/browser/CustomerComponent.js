@@ -21,21 +21,23 @@ class CustomerComponent extends React.Component {
     componentDidMount() {
         this.setState({ aktivkundeid: this.props.activeProject?.kundeid || 0 });
         this.setState({ createCustomer: this.props?.createCustomer || false });
-        fetch('/api/extension/mapstatus/GetKunder')
-            .then(response => response.json())
-            .then(data => {
+        if (this.state.kunder.length === 0) {
+            fetch('/api/extension/mapstatus/GetKunder')
+                .then(response => response.json())
+                .then(data => {
 
                 const result = data.features.map(feature => ({
                     id: feature.properties.id,
                     navn: feature.properties.kundenavn
                 }))
-
-                this.setState({ kunder: result });
+                if (this.state.kunder.length === 0) {
+                    this.setState({ kunder: result });
+                }
             })
             .catch(error => {
                 console.error('Error fetching customers:', error);
             });
-
+        }
     }
     handleSelectChange = (event) => {
         this.setState({ aktivkundeid: event.target.value });

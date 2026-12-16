@@ -17,6 +17,7 @@ export default class ProjectManager extends DataManager {
             const url = `/api/extension/mapstatus/GetProjects/${skema}`;
             const data = await this.fetchDataAsync(url);
             const isReadOnly = data?._auth_check?.privileges === 'write' ? false : true;
+            //const isReadOnly = false;// kun til testformål
             const isLoggedIn = true;
             if (!data || !data.features || data.features.length === 0) {
                 return { projects: [], isReadOnly, isLoggedIn };
@@ -30,6 +31,48 @@ export default class ProjectManager extends DataManager {
             console.error("Error in getAllProjects: " + e);
             return { projects: [], isReadOnly: true, isLoggedIn: false };
         }
+    }
+
+    async getUdbyderAsync() {
+        try {
+            const url = `/api/extension/mapstatus/GetUdbyder`;
+            const data = await this.fetchDataAsync(url);
+            if (!data || !data.features || data.features.length === 0) {
+                return [];
+            }
+            const udbyder = data.features.map((feature) => ({
+                id: feature.properties.id,
+                label: feature.properties.firmanavn,
+                firmanavn: feature.properties.firmanavn || '',
+                firmanavn2: feature.properties.firmanavn2 || '',
+                adresse: feature.properties.adresse || '',
+                postnr: feature.properties.postnr || ''
+            }));
+            return udbyder;
+        } catch (e) {
+            console.error("Error in getUdbyderAsync: " + e);
+            return [];
+        }
+    }
+
+    async saveUdbyderAsync(udbyder) {
+        const response = await fetch(`/api/extension/mapstatus/SaveUdbyder`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                id: udbyder.id || 0,
+                firmanavn: udbyder.firmanavn,
+                firmanavn2: udbyder.firmanavn2,
+                adresse: udbyder.adresse,
+                postnr: udbyder.postnr
+            })
+        });
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return await response.json();
     }
 
     createProjectData(skema) {
@@ -55,7 +98,8 @@ export default class ProjectManager extends DataManager {
             status: '',
             underprojektediteret: '',
             underprojektrevision: '',
-            underprojektstatus: ''
+            underprojektstatus: '',
+            udbyderid: ''
         };
     }
 
@@ -134,6 +178,18 @@ export default class ProjectManager extends DataManager {
             return {};
         }
     }
+
+    async getUdbyderByIdAsync(udbyderId) {
+        if (!udbyderId) {
+            console.error("No udbyderId provided");
+            return;
+        }
+        const data = await this.fetchDataAsync(`/api/extension/mapstatus/GetUdbyderById/${udbyderId}`);
+        if (data && data.features && data.features.length > 0) {
+            return data.features[0].properties;
+        }
+        return null;
+    }   
 
 
 }
